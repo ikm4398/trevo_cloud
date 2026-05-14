@@ -1,0 +1,1 @@
+from .verify_licence import verify_licence
