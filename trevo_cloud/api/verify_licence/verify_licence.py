@@ -1,6 +1,6 @@
 # trevo_cloud/api/verify_licence/verify_licence.py
 import frappe
-from frappe.utils import now_datetime, add_days
+from frappe.utils import now_datetime, get_datetime, add_days
 import json
 
 @frappe.whitelist(allow_guest=True)
@@ -33,7 +33,11 @@ def verify_licence(license_key, server_fingerprint=None):
         return result
 
     now = now_datetime()
-    end = licence.end_date
+    try:
+        end = get_datetime(licence.end_date)
+    except Exception:
+        result["message"] = "Licence end date is invalid."
+        return result
 
     if now > end:
         result["status"] = "Expired"
