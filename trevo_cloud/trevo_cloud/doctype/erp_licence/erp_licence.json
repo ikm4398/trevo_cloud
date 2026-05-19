@@ -9,6 +9,7 @@
   "project",
   "start_date",
   "end_date",
+  "column_break_zuib",
   "status",
   "last_verified_at",
   "server_fingerprint"
@@ -23,25 +24,28 @@
   {
    "fetch_from": "project.custom_agreement_end_date",
    "fieldname": "end_date",
-   "fieldtype": "Datetime",
+   "fieldtype": "Data",
    "label": "End Date"
   },
   {
    "fieldname": "status",
    "fieldtype": "Select",
    "label": "Status",
-   "options": "Active\nDeactivated"
+   "options": "Active\nDeactivated",
+   "read_only": 1
   },
   {
    "fieldname": "project",
    "fieldtype": "Link",
    "label": "Project",
-   "options": "Project"
+   "options": "Project",
+   "read_only": 1
   },
   {
    "fieldname": "license_key",
    "fieldtype": "Data",
-   "label": "License Key"
+   "label": "License Key",
+   "read_only": 1
   },
   {
    "fieldname": "last_verified_at",
@@ -54,12 +58,17 @@
    "fieldtype": "Small Text",
    "label": "Server Fingerprint",
    "read_only": 1
+  },
+  {
+   "fieldname": "column_break_zuib",
+   "fieldtype": "Column Break"
   }
  ],
  "grid_page_length": 50,
+ "in_create": 1,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-05-13 17:32:40.406363",
+ "modified": "2026-05-19 11:06:47.690054",
  "modified_by": "Administrator",
  "module": "Trevo Cloud",
  "name": "ERP Licence",
@@ -80,7 +89,9 @@
  ],
  "row_format": "Dynamic",
  "rows_threshold_for_grid_search": 20,
+ "show_title_field_in_link": 1,
  "sort_field": "creation",
  "sort_order": "DESC",
- "states": []
+ "states": [],
+ "title_field": "license_key"
 }
