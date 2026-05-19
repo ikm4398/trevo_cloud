@@ -1,0 +1,24 @@
+[
+ {
+  "docstatus": 0,
+  "doctype": "Client Script",
+  "dt": "Project",
+  "enabled": 1,
+  "modified": "2026-05-15 16:15:05.290995",
+  "module": "Trevo Cloud",
+  "name": "Grace Period Calculation On Project",
+  "script": "frappe.ui.form.on('Project', {\r\n\trefresh(frm) {\r\n\t\ttoggle_grace_period_fields(frm);\r\n\t},\r\n\r\n\tcustom_grace_period_enable(frm) {\r\n\t\ttoggle_grace_period_fields(frm);\r\n\t}\r\n});\r\n\r\nfunction toggle_grace_period_fields(frm) {\r\n\tconst show = frm.doc.custom_grace_period_enable == 1;\r\n\r\n\tfrm.toggle_display('custom_grace_period_days', show);\r\n\tfrm.toggle_display('custom_grace_period_end_date', show);\r\n\tfrm.toggle_display('custom_grace_period_start_date', show);\r\n}",
+  "view": "Form"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Client Script",
+  "dt": "Project",
+  "enabled": 1,
+  "modified": "2026-05-18 16:57:33.007660",
+  "module": "Trevo Cloud",
+  "name": "Project Licence Create Button",
+  "script": "frappe.ui.form.on('Project', {\r\n    custom_create_licence(frm) {\r\n\r\n        if (!frm.doc.name) {\r\n            frappe.msgprint('Please save the project before creating a licence.');\r\n            return;\r\n        }\r\n\r\n        frappe.call({\r\n            method: 'trevo_cloud.utils.licence_status.licence_status.create_or_update_project_licence',\r\n            args: {\r\n                project_name: frm.doc.name\r\n            },\r\n            freeze: true,\r\n            freeze_message: 'Creating Licence...',\r\n\r\n            callback: function(response) {\r\n\r\n                if (response.message) {\r\n\r\n                    const data = response.message;\r\n\r\n                    // set value locally only\r\n                    frm.set_value('custom_licence', data.name);\r\n\r\n                    // refresh field only\r\n                    frm.refresh_field('custom_licence');\r\n\r\n                    frappe.show_alert({\r\n                        message: 'Licence created/updated: ' + data.license_key,\r\n                        indicator: 'green'\r\n                    });\r\n\r\n                    // reload latest document from server\r\n                    frm.reload_doc();\r\n                }\r\n            }\r\n        });\r\n    }\r\n});",
+  "view": "Form"
+ }
+]
