@@ -1,8 +1,11 @@
+# trevo_cloud/utils/licence_status/licence_status.py
 import re
 import uuid
 
 import frappe
 from frappe.utils import add_days, add_months, date_diff, get_datetime, now_datetime
+
+from trevo_cloud.utils.send_email.send_reminder_email import send_daily_renewal_reminder
 
 FREQUENCY_TO_MONTHS = {
     "Monthly": 1,
@@ -224,10 +227,15 @@ def check_all_licences():
     for project in projects:
         try:
             doc = frappe.get_doc("Project", project.name)
+            previous_status = doc.custom_licence_status
             status = compute_project_licence_status(doc)
 
             if status and doc.custom_licence_status != status:
+                doc.custom_licence_status = status
                 frappe.db.set_value("Project", project.name, "custom_licence_status", status)
+
+            if parse_bool(doc.custom_licence_enable) and parse_bool(doc.custom_renewal_reminder_email):
+                send_daily_renewal_reminder(doc, previous_status, status)
 
             if has_grace_configuration(doc) and not doc.custom_grace_period_start_date:
                 try:
