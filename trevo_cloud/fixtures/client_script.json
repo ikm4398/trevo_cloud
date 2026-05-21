@@ -1,24 +1,35 @@
 [
- {
-  "docstatus": 0,
-  "doctype": "Client Script",
-  "dt": "Project",
-  "enabled": 1,
-  "modified": "2026-05-15 16:15:05.290995",
-  "module": "Trevo Cloud",
-  "name": "Grace Period Calculation On Project",
-  "script": "frappe.ui.form.on('Project', {\r\n\trefresh(frm) {\r\n\t\ttoggle_grace_period_fields(frm);\r\n\t},\r\n\r\n\tcustom_grace_period_enable(frm) {\r\n\t\ttoggle_grace_period_fields(frm);\r\n\t}\r\n});\r\n\r\nfunction toggle_grace_period_fields(frm) {\r\n\tconst show = frm.doc.custom_grace_period_enable == 1;\r\n\r\n\tfrm.toggle_display('custom_grace_period_days', show);\r\n\tfrm.toggle_display('custom_grace_period_end_date', show);\r\n\tfrm.toggle_display('custom_grace_period_start_date', show);\r\n}",
-  "view": "Form"
- },
- {
-  "docstatus": 0,
-  "doctype": "Client Script",
-  "dt": "Project",
-  "enabled": 1,
-  "modified": "2026-05-18 16:57:33.007660",
-  "module": "Trevo Cloud",
-  "name": "Project Licence Create Button",
-  "script": "frappe.ui.form.on('Project', {\r\n    custom_create_licence(frm) {\r\n\r\n        if (!frm.doc.name) {\r\n            frappe.msgprint('Please save the project before creating a licence.');\r\n            return;\r\n        }\r\n\r\n        frappe.call({\r\n            method: 'trevo_cloud.utils.licence_status.licence_status.create_or_update_project_licence',\r\n            args: {\r\n                project_name: frm.doc.name\r\n            },\r\n            freeze: true,\r\n            freeze_message: 'Creating Licence...',\r\n\r\n            callback: function(response) {\r\n\r\n                if (response.message) {\r\n\r\n                    const data = response.message;\r\n\r\n                    // set value locally only\r\n                    frm.set_value('custom_licence', data.name);\r\n\r\n                    // refresh field only\r\n                    frm.refresh_field('custom_licence');\r\n\r\n                    frappe.show_alert({\r\n                        message: 'Licence created/updated: ' + data.license_key,\r\n                        indicator: 'green'\r\n                    });\r\n\r\n                    // reload latest document from server\r\n                    frm.reload_doc();\r\n                }\r\n            }\r\n        });\r\n    }\r\n});",
-  "view": "Form"
- }
+  {
+    "docstatus": 0,
+    "doctype": "Client Script",
+    "dt": "Project",
+    "enabled": 1,
+    "modified": "2026-05-20 15:40:00.000000",
+    "module": "Trevo Cloud",
+    "name": "Grace Period Calculation On Project",
+    "script": "frappe.ui.form.on('Project', {\n    refresh(frm) {\n        toggle_grace_period_fields(frm);\n        compute_grace_dates_if_needed(frm);\n        compute_billing_expire_days(frm);\n    },\n\n    custom_grace_period_enable(frm) {\n        toggle_grace_period_fields(frm);\n        compute_grace_dates_if_needed(frm);\n    },\n\n    custom_grace_period_days(frm) {\n        compute_grace_dates_if_needed(frm);\n    },\n\n    custom_billing_frequency(frm) {\n        compute_billing_expire_days(frm);\n    }\n});\n\nfunction toggle_grace_period_fields(frm) {\n    const show = frm.doc.custom_grace_period_enable == 1;\n\n    frm.toggle_display('custom_grace_period_days', show);\n    frm.toggle_display('custom_grace_period_end_date', show);\n    frm.toggle_display('custom_grace_period_start_date', show);\n}\n\nfunction latest_child_value(rows, field) {\n    if (!rows || !rows.length) return null;\n    var last = rows.slice().sort(function(a,b){ return (a.idx||0)-(b.idx||0); }).pop();\n    return last && last[field] ? last[field] : null;\n}\n\nfunction compute_grace_dates_if_needed(frm) {\n    if (!frm.doc.custom_grace_period_enable) return;\n    var days = frm.doc.custom_grace_period_days;\n    if (!days) return;\n\n    var agreement_end = latest_child_value(frm.doc.custom_agreement_date, 'agreement_end_date');\n    var last_billing = latest_child_value(frm.doc.custom_billing_date, 'last_billing_date');\n    var frequency = frm.doc.custom_billing_frequency;\n    frappe.call({\n        method: 'trevo_cloud.utils.licence_status.licence_status.compute_grace_dates',\n        args: {\n            agreement_end_date: agreement_end,\n            last_billing_date: last_billing,\n            billing_frequency: frequency,\n            grace_days: days\n        },\n        callback: function(r) {\n            if (r.message) {\n                frm.set_value('custom_grace_period_start_date', r.message.start_date);\n                frm.set_value('custom_grace_period_end_date', r.message.end_date);\n                frm.refresh_fields();\n            }\n        }\n    });\n}\n\nfunction billing_frequency_months(frequency) {\n    return {\n        'Monthly': 1,\n        'Quarterly': 3,\n        'Semi-annually': 6,\n        'Annually': 12\n    }[frequency] || 0;\n}\n\nfunction compute_billing_expire_days(frm) {\n    var months = billing_frequency_months(frm.doc.custom_billing_frequency);\n    if (!months) return;\n    (frm.doc.custom_billing_date || []).forEach(function(row) {\n        if (!row.last_billing_date) return;\n        var expiry = frappe.datetime.add_months(row.last_billing_date, months);\n        frappe.model.set_value(row.doctype, row.name, 'billing_expire_day', expiry);\n    });\n}\n",
+    "view": "Form"
+  },
+  {
+    "docstatus": 0,
+    "doctype": "Client Script",
+    "dt": "Billing Date Table",
+    "enabled": 1,
+    "modified": "2026-05-20 16:45:00.000000",
+    "module": "Trevo Cloud",
+    "name": "Billing Expire Day Auto Calculate",
+    "script": "frappe.ui.form.on('Billing Date Table', {\n    last_billing_date(frm, cdt, cdn) {\n        var row = frappe.get_doc(cdt, cdn);\n        var months = billing_frequency_months(frm.doc.custom_billing_frequency);\n        if (!months || !row.last_billing_date) return;\n        var expiry = frappe.datetime.add_months(row.last_billing_date, months);\n        frappe.model.set_value(cdt, cdn, 'billing_expire_day', expiry);\n    }\n});\n",
+    "view": "Form"
+  },
+  {
+    "docstatus": 0,
+    "doctype": "Client Script",
+    "dt": "Project",
+    "enabled": 1,
+    "modified": "2026-05-18 16:57:33.007660",
+    "module": "Trevo Cloud",
+    "name": "Project Licence Create Button",
+    "script": "frappe.ui.form.on('Project', {\r\n    custom_create_licence(frm) {\r\n\r\n        if (!frm.doc.name) {\r\n            frappe.msgprint('Please save the project before creating a licence.');\r\n            return;\r\n        }\r\n\r\n        frappe.call({\r\n            method: 'trevo_cloud.utils.licence_status.licence_status.create_or_update_project_licence',\r\n            args: {\r\n                project_name: frm.doc.name\r\n            },\r\n            freeze: true,\r\n            freeze_message: 'Creating Licence...',\r\n\r\n            callback: function(response) {\r\n\r\n                if (response.message) {\r\n\r\n                    const data = response.message;\r\n\r\n                    // set value locally only\r\n                    frm.set_value('custom_licence', data.name);\r\n\r\n                    // refresh field only\r\n                    frm.refresh_field('custom_licence');\r\n\r\n                    frappe.show_alert({\r\n                        message: 'Licence created/updated: ' + data.license_key,\r\n                        indicator: 'green'\r\n                    });\r\n\r\n                    // reload latest document from server\r\n                    frm.reload_doc();\r\n                }\r\n            }\r\n        });\r\n    }\r\n});",
+    "view": "Form"
+  }
 ]
