@@ -92,8 +92,43 @@ def get_subscribed_modules(doc):
     return modules
 
 
+def _get_child_table_value(doc, table_field, row_field):
+    rows = getattr(doc, table_field, []) or []
+    if not rows:
+        return None
+
+    try:
+        rows = sorted(
+            rows,
+            key=lambda row: int(row.get("idx") if isinstance(row, dict) else getattr(row, "idx", 0))
+        )
+    except Exception:
+        pass
+
+    for row in reversed(rows):
+        if isinstance(row, dict):
+            value = row.get(row_field)
+        else:
+            value = getattr(row, row_field, None)
+        if value:
+            return value
+    return None
+
+
+def get_project_last_billing_date(doc):
+    return _get_child_table_value(doc, "custom_billing_date", "last_billing_date") or getattr(doc, "custom_last_billing_date", None)
+
+
+def get_project_agreement_start_date(doc):
+    return _get_child_table_value(doc, "custom_agreement_date", "agreement_start_date") or getattr(doc, "custom_agreement_start_date", None)
+
+
+def get_project_agreement_end_date(doc):
+    return _get_child_table_value(doc, "custom_agreement_date", "agreement_end_date") or getattr(doc, "custom_agreement_end_date", None)
+
+
 def get_agreement_end_date(doc):
-    explicit_end = getattr(doc, "custom_agreement_end_date", None)
+    explicit_end = get_project_agreement_end_date(doc)
     if not explicit_end:
         return None
 
@@ -104,7 +139,7 @@ def get_agreement_end_date(doc):
 
 
 def get_billing_due_date(doc):
-    last_billing = getattr(doc, "custom_last_billing_date", None)
+    last_billing = get_project_last_billing_date(doc)
     billing_frequency = getattr(doc, "custom_billing_frequency", None)
     if not last_billing or not billing_frequency:
         return None
@@ -166,7 +201,7 @@ def format_email_content(doc, customer_name, subscribed_modules, expiry_date, re
     if subscribed_modules:
         modules_html = "".join(f"<li>{escape(module)}</li>" for module in subscribed_modules)
 
-    start_date = getattr(doc, "custom_agreement_start_date", None) or getattr(doc, "custom_last_billing_date", None)
+    start_date = get_project_agreement_start_date(doc) or get_project_last_billing_date(doc)
     start_text = escape(start_date.strftime(DATE_FORMAT)) if start_date else "N/A"
     expiry_text = escape(expiry_date.strftime(DATE_FORMAT)) if expiry_date else "N/A"
     billing_frequency = escape(getattr(doc, "custom_billing_frequency", "") or "N/A")
@@ -273,7 +308,7 @@ def send_daily_renewal_reminder(doc, previous_status, current_status):
     recipients = [recipient] if recipient else []
     expiry_date = agreement_end_date or billing_due_date
 
-    if current_status == "Deactivated" and previous_status in ACTIVE_STATUSES:
+    if current_status in {"Suspended", "Deactivated"} and previous_status in ACTIVE_STATUSES:
         send_reminder(
             doc,
             SUSPENSION_NOTICE_NAME,
