@@ -65,6 +65,41 @@ def get_subscribed_modules(doc):
     return modules
 
 
+def _get_child_table_value(doc, table_field, row_field):
+    rows = getattr(doc, table_field, []) or []
+    if not rows:
+        return None
+
+    try:
+        rows = sorted(
+            rows,
+            key=lambda row: int(row.get("idx") if isinstance(row, dict) else getattr(row, "idx", 0))
+        )
+    except Exception:
+        pass
+
+    for row in reversed(rows):
+        if isinstance(row, dict):
+            value = row.get(row_field)
+        else:
+            value = getattr(row, row_field, None)
+        if value:
+            return value
+    return None
+
+
+def get_project_last_billing_date(doc):
+    return _get_child_table_value(doc, "custom_billing_date", "last_billing_date") or getattr(doc, "custom_last_billing_date", None)
+
+
+def get_project_agreement_start_date(doc):
+    return _get_child_table_value(doc, "custom_agreement_date", "agreement_start_date") or getattr(doc, "custom_agreement_start_date", None)
+
+
+def get_project_agreement_end_date(doc):
+    return _get_child_table_value(doc, "custom_agreement_date", "agreement_end_date") or getattr(doc, "custom_agreement_end_date", None)
+
+
 def is_newly_active(doc, method=None):
     status = getattr(doc, "custom_licence_status", None)
     if status != "Active":
@@ -91,8 +126,8 @@ def format_email_content(customer_name, subscribed_modules, licence_doc, doc):
     if subscribed_modules:
         modules_html = "".join(f"<li>{escape(module)}</li>" for module in subscribed_modules)
 
-    start_date = getattr(doc, "custom_agreement_start_date", None) or getattr(doc, "custom_last_billing_date", None)
-    end_date = getattr(doc, "custom_agreement_end_date", None)
+    start_date = get_project_agreement_start_date(doc) or get_project_last_billing_date(doc)
+    end_date = get_project_agreement_end_date(doc)
     billing_frequency = getattr(doc, "custom_billing_frequency", "")
 
     return f"""
