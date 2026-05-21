@@ -7,8 +7,6 @@
  "field_order": [
   "license_key",
   "project",
-  "start_date",
-  "end_date",
   "column_break_zuib",
   "status",
   "last_verified_at",
@@ -16,22 +14,10 @@
  ],
  "fields": [
   {
-   "fetch_from": "project.custom_agreement_start_date",
-   "fieldname": "start_date",
-   "fieldtype": "Data",
-   "label": "Start Date"
-  },
-  {
-   "fetch_from": "project.custom_agreement_end_date",
-   "fieldname": "end_date",
-   "fieldtype": "Data",
-   "label": "End Date"
-  },
-  {
    "fieldname": "status",
-   "fieldtype": "Select",
+   "fieldtype": "Data",
    "label": "Status",
-   "options": "Active\nDeactivated",
+   "options": "Draft\nActive\nExpiring Soon\nGrace Period\nSuspended\nCancelled",
    "read_only": 1
   },
   {
@@ -68,7 +54,7 @@
  "in_create": 1,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-05-19 11:06:47.690054",
+ "modified": "2026-05-20 14:31:08.128979",
  "modified_by": "Administrator",
  "module": "Trevo Cloud",
  "name": "ERP Licence",
